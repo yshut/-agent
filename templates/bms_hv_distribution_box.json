@@ -1,0 +1,32 @@
+{
+    "id": "bms_hv_distribution_box",
+    "name": "BMS高压配电箱电气原理图",
+    "description": "基于实际项目的BMS高压配电箱电气原理图模板，包含BMU、继电器、连接器、CAN总线等",
+    "circuit_type": "主回路",
+    "keywords": ["BMS", "高压配电箱", "主回路", "继电器", "CAN", "BMU"],
+    "components": ["BMU", "继电器", "连接器", "熔断器", "电流传感器"],
+    "parameters": {
+        "voltage_range": "24V-800V",
+        "current_range": "0-500A",
+        "can_bus": "CAN1, CAN2",
+        "power_supply": "24V"
+    },
+    "layers": {
+        "线缆25平红": {"color": 30, "description": "主回路线缆"},
+        "线缆22#红": {"color": 10, "description": "控制回路正极"},
+        "线缆22#黑": {"color": 7, "description": "控制回路负极"},
+        "文字": {"color": 4, "description": "标注文字"},
+        "接插件": {"color": 81, "description": "连接器"}
+    },
+    "signals": {
+        "can_bus": ["CAN1_H", "CAN1_L", "CAN2_H", "CAN2_L", "CHG_CANH", "CHG_CANL"],
+        "power": ["24V+", "24V-", "CHG_24V+", "TMS24V+", "TMS24V-"],
+        "bmu_connectors": ["BMU_J2-x", "BMU_J3-x", "BMU1_J2-x", "BMU1_J3-x"]
+    },
+    "blocks": {
+        "继电器": {"count": 11, "description": "高压继电器"},
+        "公端端子": {"count": 82, "description": "连接器公端"},
+        "母端端子": {"count": 83, "description": "连接器母端"}
+    },
+    "source_file": "用户提供的DXF模板"
+}

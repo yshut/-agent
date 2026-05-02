@@ -1,0 +1,34 @@
+{
+    "id": "bms_complete_v2",
+    "name": "BMS完整电气原理图V2",
+    "description": "包含高压回路、低压控制、CAN通讯的完整BMS电气原理图",
+    "circuit_type": "完整BMS",
+    "keywords": ["BMS", "高压", "低压", "CAN", "接触器", "熔断器", "110V", "24V"],
+    "components": ["KM1", "KM2", "KM3", "KM4", "KM5", "Fuse", "CAN网桥"],
+    "parameters": {
+        "high_voltage": "110V",
+        "low_voltage": "24V",
+        "contactors": 5,
+        "fuses": 1,
+        "can_channels": 4
+    },
+    "signals": {
+        "high_voltage": ["110V+", "110V-", "KM4+", "KM5+"],
+        "low_voltage": ["24V+", "24V-"],
+        "contactor_control": ["KM1-", "KM2-", "KM3-"],
+        "can_bus": ["CAN1H", "CAN1L", "CAN2H", "CAN2L", "CANIN_H", "CANIN_L", "CANOUT_H", "CANOUT_L"],
+        "connectors": {
+            "J1": ["J1-1", "J1-2", "J1-3", "J1-4", "J1-5", "J1-6", "J1-7", "J1-8"],
+            "J2": ["J2-1", "J2-2", "J2-3", "J2-4", "J2-5", "J2-6", "J2-13", "J2-15", "J2-17/18", "J2-24", "J2-25/26"],
+            "J3": ["J3-1", "J3-2", "J3-7", "J3-8", "J3-10", "J3-11", "J3-25", "J3-26"]
+        }
+    },
+    "layers": {
+        "高压线束": "高压动力线缆",
+        "低压供电线束": "24V/110V供电线缆",
+        "低压通讯线束": "CAN总线通讯线缆",
+        "元件": "电气元件符号",
+        "文字层": "标注文字"
+    },
+    "source_file": "用户提供的DXF模板V2"
+}

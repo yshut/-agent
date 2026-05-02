@@ -1,0 +1,33 @@
+{
+    "circuit_type": "主回路",
+    "components": [
+        "电池包",
+        "熔断器FU1",
+        "熔断器FU2",
+        "主正接触器KM1",
+        "主负接触器KM2",
+        "预充接触器KM3",
+        "预充电阻R1",
+        "电流传感器CT",
+        "电机控制器MCU"
+    ],
+    "parameters": {
+        "voltage": [320],
+        "current": [200],
+        "resistance": [100]
+    },
+    "connections": [
+        {"from": "电池包正极", "to": "熔断器FU1"},
+        {"from": "熔断器FU1", "to": "主正接触器KM1"},
+        {"from": "主正接触器KM1", "to": "电机控制器MCU"},
+        {"from": "电池包负极", "to": "熔断器FU2"},
+        {"from": "熔断器FU2", "to": "主负接触器KM2"},
+        {"from": "主负接触器KM2", "to": "电流传感器CT"},
+        {"from": "电流传感器CT", "to": "电机控制器MCU"},
+        {"from": "电池包正极", "to": "预充接触器KM3"},
+        {"from": "预充接触器KM3", "to": "预充电阻R1"},
+        {"from": "预充电阻R1", "to": "电机控制器MCU"}
+    ],
+    "title": "BMS高压配电箱主回路原理图",
+    "description": "320V/200A动力电池系统高压配电箱主回路"
+}
