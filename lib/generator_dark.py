@@ -44,7 +44,7 @@ class DiagramGenerator:
         """生成电气图"""
         svg_content = self._generate_svg(template, parameters)
         
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         filename = f"electrical_diagram_{timestamp}.{output_format}"
         output_path = os.path.join(self.output_dir, filename)
         
@@ -113,9 +113,16 @@ class DiagramGenerator:
   <text x="10" y="30" class="text-label">日期: {datetime.now().strftime("%Y-%m-%d")}</text>
   <text x="{cfg['width']-10}" y="30" class="text-label" text-anchor="end">版本: V1.0</text>
 '''
-        
-        # 绘制BMS主回路
-        svg += self._draw_bms_main_loop(parameters)
+
+        # 电路类型检测
+        circuit_type = parameters.get('circuit_type', template.get('circuit_type', ''))
+
+        if '多支路' in circuit_type or '电池模组' in circuit_type:
+            svg += self._draw_multi_branch_battery(parameters)
+        elif '主回路' in circuit_type or '高压配电' in circuit_type:
+            svg += self._draw_bms_main_loop(parameters)
+        else:
+            svg += self._draw_bms_main_loop(parameters)
         
         # 图例
         svg += self._draw_legend()
@@ -213,9 +220,216 @@ class DiagramGenerator:
         # 输出端标注
         svg += f'  <text x="{right_x - 80}" y="{top_y - 10}" class="text-label">→ 电机控制器</text>\n'
         svg += f'  <text x="{right_x - 80}" y="{bot_y - 10}" class="text-label">→ 电机控制器</text>\n'
-        
+
         return svg
-    
+
+    def _draw_multi_branch_battery(self, params: Dict) -> str:
+        """绘制多支路电池模组主回路 - 深色主题"""
+        svg = ''
+        th = self.theme
+
+        battery_config = params.get('battery_config', {})
+        num_branches = battery_config.get('num_branches',
+            params.get('parameters', {}).get('num_branches', 2))
+        has_msd = battery_config.get('has_msd',
+            params.get('parameters', {}).get('has_msd', True))
+        has_precharge = battery_config.get('has_precharge',
+            params.get('parameters', {}).get('has_precharge', True))
+        connection_mode = battery_config.get('connection_mode', 'direct')
+        branch_series = battery_config.get('branch_series', 1)
+        has_fuse = battery_config.get('has_fuse', True)
+        has_sensor = battery_config.get('has_sensor', True)
+        voltage = params.get('parameters', {}).get('voltage', [320])[0]
+        current = params.get('parameters', {}).get('current', [200])[0]
+
+        # 布局参数
+        margin = self.svg_config['margin']
+        branch_spacing = 120
+        start_x = margin + 150
+        start_y = margin + 100
+        top_y = start_y - 50
+        bot_y = start_y + 80
+
+        svg += '\n  <!-- 多支路电池模组 -->\n'
+
+        # 电池总包
+        svg += self._draw_battery_large(start_x - 60, start_y, "动力电池包", f"{voltage}V")
+
+        # 主正汇流排
+        svg += f'  <line x1="{start_x - 20}" y1="{start_y - 20}" x2="{start_x - 20}" y2="{top_y}" class="wire-positive"/>\n'
+        svg += f'  <line x1="{start_x + 20}" y1="{start_y - 20}" x2="{start_x + 20}" y2="{top_y}" class="wire-positive"/>\n'
+        svg += f'  <line x1="{start_x - 20}" y1="{top_y}" x2="{start_x + 100 + num_branches * branch_spacing + 200}" y2="{top_y}" class="wire-positive"/>\n'
+
+        # 主负汇流排
+        svg += f'  <line x1="{start_x - 20}" y1="{start_y + 20}" x2="{start_x - 20}" y2="{bot_y}" class="wire-negative"/>\n'
+        svg += f'  <line x1="{start_x + 20}" y1="{start_y + 20}" x2="{start_x + 20}" y2="{bot_y}" class="wire-negative"/>\n'
+        svg += f'  <line x1="{start_x - 20}" y1="{bot_y}" x2="{start_x + 100 + num_branches * branch_spacing + 200}" y2="{bot_y}" class="wire-negative"/>\n'
+
+        # MSD
+        msd_x = start_x + 80
+        if has_msd:
+            svg += f'  <line x1="{start_x + 20}" y1="{top_y}" x2="{msd_x - 30}" y2="{top_y}" class="wire-positive"/>\n'
+            svg += self._draw_msd(msd_x, top_y, "MSD")
+            svg += f'  <line x1="{msd_x + 30}" y1="{top_y}" x2="{msd_x + 50}" y2="{top_y}" class="wire-positive"/>\n'
+
+        # 主正继电器
+        main_pos_x = msd_x + (80 if has_msd else 0) + 40
+        svg += f'  <line x1="{msd_x + (40 if has_msd else 20)}" y1="{top_y}" x2="{main_pos_x - 40}" y2="{top_y}" class="wire-positive"/>\n'
+        svg += self._draw_contactor(main_pos_x, top_y, "KM1", "主正")
+
+        # 主负继电器
+        main_neg_x = main_pos_x
+        svg += f'  <line x1="{msd_x + (40 if has_msd else 20)}" y1="{bot_y}" x2="{main_neg_x - 40}" y2="{bot_y}" class="wire-negative"/>\n'
+        svg += self._draw_contactor(main_neg_x, bot_y, "KM2", "主负")
+
+        # 绘制电池支路
+        branch_start_x = main_pos_x + 80
+        for i in range(num_branches):
+            bx = branch_start_x + i * branch_spacing
+
+            # 支路正极连接
+            svg += f'  <line x1="{main_pos_x + 30}" y1="{top_y}" x2="{bx - 20}" y2="{top_y}" class="wire-positive"/>\n'
+            svg += f'  <line x1="{bx - 20}" y1="{top_y}" x2="{bx - 20}" y2="{top_y - 30}" class="wire-positive"/>\n'
+
+            # 熔断器
+            fuse_y = top_y - 30
+            if has_fuse:
+                svg += f'  <line x1="{bx - 20}" y1="{fuse_y}" x2="{bx - 20}" y2="{fuse_y}" class="wire-positive"/>\n'
+                svg += self._draw_fuse(bx + 20, fuse_y, f"FU{i+1}")
+                svg += f'  <line x1="{bx + 40}" y1="{fuse_y}" x2="{bx + 50}" y2="{fuse_y}" class="wire-positive"/>\n'
+
+            # 支路继电器 (继电器串并联模式)
+            relay_y = fuse_y - 50
+            if connection_mode == 'relay_series_parallel':
+                svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{fuse_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{relay_y + 20}" class="wire-positive"/>\n'
+                svg += self._draw_contactor(bx + 20 + (20 if has_fuse else 0), relay_y + 20, f"K{i+1}", "")
+                svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{relay_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{relay_y - 20}" class="wire-positive"/>\n'
+
+            # 电池单体
+            batt_y = relay_y - 40 if connection_mode == 'relay_series_parallel' else fuse_y - 30
+            svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{fuse_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{batt_y}" class="wire-positive"/>\n'
+
+            if branch_series > 1:
+                for s in range(branch_series):
+                    cell_x = bx + s * 30
+                    svg += self._draw_battery_cell_dark(cell_x, batt_y, f"B{s+1}")
+                    if s < branch_series - 1:
+                        svg += f'  <line x1="{cell_x + 20}" y1="{batt_y}" x2="{cell_x + 30}" y2="{batt_y}" class="wire-positive"/>\n'
+                svg += f'  <line x1="{bx - 20 + (20 if has_fuse else 0)}" y1="{batt_y}" x2="{bx + (20 if has_fuse else 0)}" y2="{batt_y}" class="wire-positive"/>\n'
+            else:
+                svg += self._draw_battery_cell_dark(bx + 20 + (20 if has_fuse else 0), batt_y, "BAT")
+
+            # 支路负极
+            neg_y = bot_y + 30
+            svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{batt_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{neg_y}" class="wire-negative"/>\n'
+            svg += f'  <line x1="{bx - 20 + (20 if has_fuse else 0)}" y1="{batt_y}" x2="{bx - 20 + (20 if has_fuse else 0)}" y2="{neg_y}" class="wire-negative"/>\n'
+            svg += f'  <line x1="{bx - 20 + (20 if has_fuse else 0)}" y1="{neg_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{neg_y}" class="wire-negative"/>\n'
+            svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{neg_y}" x2="{bx + 20 + (20 if has_fuse else 0)}" y2="{bot_y}" class="wire-negative"/>\n'
+
+            # 支路汇总到主负
+            svg += f'  <line x1="{bx + 20 + (20 if has_fuse else 0)}" y1="{bot_y}" x2="{main_neg_x + 30 + i * branch_spacing}" y2="{bot_y}" class="wire-negative"/>\n'
+
+        # 预充回路
+        if has_precharge:
+            pre_x = branch_start_x + num_branches * branch_spacing + 60
+            svg += f'  <line x1="{main_pos_x + 30}" y1="{top_y}" x2="{pre_x - 60}" y2="{top_y}" class="wire-positive"/>\n'
+            svg += f'  <line x1="{pre_x - 60}" y1="{top_y}" x2="{pre_x - 60}" y2="{bot_y + 100}" class="wire-positive"/>\n'
+            svg += self._draw_contactor(pre_x - 30, bot_y + 100, "KM3", "预充")
+            svg += f'  <line x1="{pre_x + 10}" y1="{bot_y + 100}" x2="{pre_x + 40}" y2="{bot_y + 100}" class="wire-positive"/>\n'
+            svg += self._draw_resistor(pre_x + 70, bot_y + 100, "R1", "100Ω")
+            svg += f'  <line x1="{pre_x + 100}" y1="{bot_y + 100}" x2="{pre_x + 120}" y2="{bot_y + 100}" class="wire-positive"/>\n'
+            svg += f'  <line x1="{pre_x + 120}" y1="{bot_y + 100}" x2="{pre_x + 120}" y2="{bot_y + 20}" class="wire-positive"/>\n'
+            svg += f'  <line x1="{pre_x + 120}" y1="{bot_y + 20}" x2="{main_neg_x + 30}" y2="{bot_y}" class="wire-positive"/>\n'
+
+        # 电流传感器
+        sensor_x = main_neg_x + 40 + num_branches * branch_spacing + 20
+        if has_sensor:
+            svg += f'  <line x1="{main_neg_x + 30}" y1="{bot_y}" x2="{sensor_x - 30}" y2="{bot_y}" class="wire-negative"/>\n'
+            svg += self._draw_current_sensor(sensor_x, bot_y, "CT")
+            svg += f'  <line x1="{sensor_x + 30}" y1="{bot_y}" x2="{sensor_x + 60}" y2="{bot_y}" class="wire-negative"/>\n'
+
+        # MCU电机控制器
+        mcu_x = sensor_x + 80 if has_sensor else main_neg_x + 60 + num_branches * branch_spacing
+        svg += f'  <line x1="{main_pos_x + 30}" y1="{top_y}" x2="{mcu_x - 40}" y2="{top_y}" class="wire-positive"/>\n'
+        svg += f'  <line x1="{mcu_x - 40}" y1="{top_y}" x2="{mcu_x - 40}" y2="{start_y}" class="wire-positive"/>\n'
+        svg += f'  <line x1="{sensor_x + 30 if has_sensor else main_neg_x + 30}" y1="{bot_y}" x2="{mcu_x - 40}" y2="{bot_y}" class="wire-negative"/>\n'
+        svg += f'  <line x1="{mcu_x - 40}" y1="{bot_y}" x2="{mcu_x - 40}" y2="{start_y + 20}" class="wire-negative"/>\n'
+        svg += self._draw_motor_dark(mcu_x, start_y, "MCU", "电机控制器")
+        svg += f'  <line x1="{mcu_x - 40}" y1="{start_y}" x2="{mcu_x - 25}" y2="{start_y}" class="wire-positive"/>\n'
+        svg += f'  <line x1="{mcu_x - 40}" y1="{start_y + 20}" x2="{mcu_x - 25}" y2="{start_y + 20}" class="wire-negative"/>\n'
+
+        # BMS主控
+        svg += self._draw_bms_controller(start_x + 50, start_y - 130, "BMS主控")
+
+        # 配置标注
+        mode_names = {'direct': '直接并联', 'relay_series_parallel': '继电器串并联', 'parallel_only': '纯并联'}
+        config_text = f"支路数:{num_branches}"
+        if branch_series > 1:
+            config_text += f" | 串联:{branch_series}S"
+        if has_msd:
+            config_text += " | MSD"
+        config_text += f" | {mode_names.get(connection_mode, '直接并联')}"
+        config_text += f" | {voltage}V/{current}A"
+
+        svg += f'  <text x="{start_x + 200}" y="{start_y - 140}" class="text-label">{config_text}</text>\n'
+
+        return svg
+
+    def _draw_battery_large(self, x: int, y: int, name: str, spec: str) -> str:
+        """绘制大型电池符号"""
+        th = self.theme
+        return f'''
+  <g transform="translate({x},{y})">
+    <rect x="-40" y="-30" width="80" height="60" rx="8" class="component"/>
+    <line x1="-30" y1="-20" x2="-30" y2="20" stroke="{th['wire_positive']}" stroke-width="4"/>
+    <line x1="-15" y1="-12" x2="-15" y2="12" stroke="{th['wire_positive']}" stroke-width="2"/>
+    <line x1="0" y1="-20" x2="0" y2="20" stroke="{th['wire_negative']}" stroke-width="4"/>
+    <line x1="15" y1="-12" x2="15" y2="12" stroke="{th['wire_negative']}" stroke-width="2"/>
+    <text x="35" y="-5" class="text-label" fill="{th['wire_positive']}">+</text>
+    <text x="20" y="-5" class="text-label" fill="{th['wire_negative']}">-</text>
+    <text x="0" y="45" class="text-label" text-anchor="middle">{name}</text>
+    <text x="0" y="60" class="text-label" text-anchor="middle">{spec}</text>
+  </g>'''
+
+    def _draw_battery_cell_dark(self, x: int, y: int, label: str) -> str:
+        """绘制单节电池单体 - 深色主题"""
+        th = self.theme
+        return f'''
+  <g transform="translate({x},{y})">
+    <line x1="-12" y1="-15" x2="-12" y2="15" stroke="{th['wire_positive']}" stroke-width="3"/>
+    <line x1="-4" y1="-8" x2="-4" y2="8" stroke="{th['wire_positive']}" stroke-width="1"/>
+    <line x1="4" y1="-15" x2="4" y2="15" stroke="{th['wire_negative']}" stroke-width="3"/>
+    <line x1="12" y1="-8" x2="12" y2="8" stroke="{th['wire_negative']}" stroke-width="1"/>
+    <text x="-8" y="-5" class="text-label" fill="{th['wire_positive']}" font-size="8">+</text>
+    <text x="8" y="-5" class="text-label" fill="{th['wire_negative']}" font-size="8">-</text>
+    <text x="0" y="30" class="text-label" text-anchor="middle" font-size="9">{label}</text>
+  </g>'''
+
+    def _draw_msd(self, x: int, y: int, label: str) -> str:
+        """绘制MSD符号"""
+        th = self.theme
+        return f'''
+  <g transform="translate({x},{y})">
+    <rect x="-25" y="-12" width="50" height="24" rx="4" class="component"/>
+    <line x1="-35" y1="0" x2="-25" y2="0" stroke="{th['wire_positive']}" stroke-width="3"/>
+    <line x1="25" y1="0" x2="35" y2="0" stroke="{th['wire_positive']}" stroke-width="3"/>
+    <line x1="-15" y1="-12" x2="-15" y2="12" stroke="{th['component_stroke']}" stroke-width="2"/>
+    <line x1="15" y1="-12" x2="15" y2="12" stroke="{th['component_stroke']}" stroke-width="2"/>
+    <line x1="-15" y1="0" x2="15" y2="0" stroke="{th['component_stroke']}" stroke-width="2"/>
+    <text x="0" y="28" class="text-label" text-anchor="middle">{label}</text>
+  </g>'''
+
+    def _draw_motor_dark(self, x: int, y: int, name: str, label: str) -> str:
+        """绘制电机符号"""
+        th = self.theme
+        return f'''
+  <g transform="translate({x},{y})">
+    <circle cx="0" cy="0" r="25" class="component"/>
+    <text x="0" y="5" class="text" text-anchor="middle" font-size="14" font-weight="bold">M</text>
+    <text x="0" y="40" class="text-label" text-anchor="middle">{name}</text>
+    <text x="0" y="55" class="text-label" text-anchor="middle">{label}</text>
+  </g>'''
+
     def _draw_battery_interface(self, x: int, y: int, label: str, polarity: str) -> str:
         """绘制电池接口"""
         color = self.theme['wire_positive'] if polarity == '+' else self.theme['wire_negative']
@@ -267,7 +481,7 @@ class DiagramGenerator:
     <text x="0" y="35" class="text-label" text-anchor="middle">{name}</text>
   </g>'''
     
-    def _draw_bms_controller(self, x: int, y: int) -> str:
+    def _draw_bms_controller(self, x: int, y: int, label: str = '') -> str:
         """绘制BMS控制器"""
         return f'''
   <g transform="translate({x},{y})">

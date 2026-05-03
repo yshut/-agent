@@ -128,6 +128,42 @@ agent.add_template({
 result = agent.generate_from_text("BMS V2.0 主回路，800V平台")
 ```
 
+## 🧠 元器件记忆系统
+
+项目已预置 `memory/` 记忆库，用来沉淀规格书参数、拓扑规则和布线规范。
+
+```
+memory/
+├── MEMORY.md
+├── components/
+├── circuits/
+└── standards/
+```
+
+把元器件规格书 PDF、图片、Word 或 Excel 放入 `documents/` 后，可将提取结果录入 `memory/components/*.md`。代码侧可通过 `lib/component_memory.py` 搜索和读取记忆：
+
+```python
+from lib.component_memory import ComponentMemory
+
+memory = ComponentMemory()
+print(memory.summary())
+print(memory.search("CAN"))
+```
+
+### 规格书Agent流程
+
+项目新增 `agents/` 和 `tools/`，可以扫描 `documents/` 下的规格书并生成记忆草案：
+
+```bash
+# 只解析并输出报告，不写入memory
+python -m agents.orchestrator
+
+# 审核报告后，追加写入memory/components/*.md
+python -m agents.orchestrator --apply
+```
+
+报告会写到 `output/datasheet_parse_report_*.json`。默认 dry-run 是为了避免未审核的自动抽取结果污染记忆库。
+
 ### 模板配置格式
 
 ```json

@@ -1,0 +1,2 @@
+Model: HF46F-24-HS1
+Relay contactor coil voltage 24V rated current 20A J1 P+ CANIN_H

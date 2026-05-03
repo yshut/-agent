@@ -1,0 +1,95 @@
+{
+    "id": "multi_branch_battery",
+    "name": "多支路电池模组",
+    "description": "支持多支路并联、MSD、继电器串并联控制的高压电池模组电气原理图",
+    "circuit_type": "多支路电池",
+    "keywords": ["多支路", "电池模组", "MSD", "串联", "并联", "继电器控制", "multi-branch", "battery module"],
+    "components": [
+        "电池包",
+        "MSD",
+        "主正继电器",
+        "主负继电器",
+        "预充继电器",
+        "预充电阻",
+        "熔断器",
+        "电流传感器",
+        "电机控制器",
+        "电池继电器"
+    ],
+    "parameters": {
+        "voltage": [320],
+        "current": [200],
+        "resistance": [100],
+        "num_branches": 1,
+        "has_msd": false,
+        "has_precharge": true,
+        "connection_mode": "direct",
+        "branch_series": 1,
+        "branch_fuses": true,
+        "branch_contactors": true
+    },
+    "battery_config": {
+        "supported_modes": [
+            {
+                "id": "direct",
+                "name": "直接并联",
+                "description": "所有支路直接并联到主正/主负",
+                "has_msd": true,
+                "has_branch_fuse": true,
+                "has_branch_contactor": false
+            },
+            {
+                "id": "relay_series_parallel",
+                "name": "继电器串并联",
+                "description": "支路通过继电器控制串联/并联切换",
+                "has_msd": true,
+                "has_branch_fuse": true,
+                "has_branch_contactor": true
+            },
+            {
+                "id": "simple",
+                "name": "简化模式",
+                "description": "无MSD，无分支保护的最简配置",
+                "has_msd": false,
+                "has_branch_fuse": false,
+                "has_branch_contactor": false
+            }
+        ],
+        "default_config": {
+            "num_branches": 2,
+            "has_msd": true,
+            "connection_mode": "direct",
+            "has_precharge": true
+        }
+    },
+    "branch_options": {
+        "has_msd": {
+            "type": "boolean",
+            "label": "包含MSD",
+            "description": "主回路是否包含手动服务断开(MSD)"
+        },
+        "connection_mode": {
+            "type": "select",
+            "label": "支路连接方式",
+            "options": [
+                {"value": "direct", "label": "直接并联"},
+                {"value": "relay_series_parallel", "label": "继电器串并联"},
+                {"value": "parallel_only", "label": "纯并联(无主继电器)"}
+            ]
+        },
+        "num_branches": {
+            "type": "number",
+            "label": "电池支路数",
+            "min": 1,
+            "max": 8,
+            "default": 2
+        },
+        "branch_series": {
+            "type": "number",
+            "label": "每支路串联数",
+            "min": 1,
+            "max": 10,
+            "default": 1
+        }
+    }
+}

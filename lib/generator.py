@@ -60,7 +60,7 @@ class DiagramGenerator:
         svg_content = self._generate_svg(template, parameters)
         
         # 保存文件
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         filename = f"electrical_diagram_{timestamp}.{output_format}"
         output_path = os.path.join(self.output_dir, filename)
         
@@ -116,6 +116,8 @@ class DiagramGenerator:
             svg += self._draw_precharge_loop(parameters)
         elif '充电' in circuit_type:
             svg += self._draw_charging_loop(parameters)
+        elif '多支路' in circuit_type or '电池模组' in circuit_type:
+            svg += self._draw_multi_branch_battery(parameters)
         else:
             svg += self._draw_generic_circuit(parameters)
         
@@ -172,6 +174,196 @@ class DiagramGenerator:
         svg += f'<text x="{x_start + 200}" y="{y_start - 120}" class="label">主回路</text>'
         
         return svg
+    
+    def _draw_multi_branch_battery(self, params: Dict) -> str:
+        """绘制多支路电池模组主回路"""
+        svg = ''
+        
+        # 获取配置参数
+        battery_config = params.get('battery_config', {})
+        num_branches = battery_config.get('num_branches', 
+            params.get('parameters', {}).get('num_branches', 2))
+        has_msd = battery_config.get('has_msd', 
+            params.get('parameters', {}).get('has_msd', True))
+        has_precharge = battery_config.get('has_precharge', 
+            params.get('parameters', {}).get('has_precharge', True))
+        connection_mode = battery_config.get('connection_mode', 'direct')
+        branch_series = battery_config.get('branch_series', 1)
+        has_fuse = battery_config.get('has_fuse', True)
+        has_sensor = battery_config.get('has_sensor', True)
+        
+        # 布局参数
+        margin = self.svg_config['margin']
+        branch_spacing = 120  # 支路间距
+        row_spacing = 100     # 行间距
+        start_x = margin + 150
+        start_y = margin + 80
+        
+        # 绘制电池总包
+        svg += self._draw_battery(start_x - 60, start_y, '动力电池包\nBATT')
+        
+        # 电池输出总线 - 正极
+        bus_y_pos = start_y - 60
+        svg += self._draw_wire(start_x - 20, start_y - 20, start_x - 20, bus_y_pos)
+        svg += self._draw_wire(start_x + 20, start_y - 20, start_x + 20, bus_y_pos)
+        
+        # 主正主负汇流排
+        svg += self._draw_wire(start_x - 20, bus_y_pos, start_x + 100 + num_branches * branch_spacing, bus_y_pos)
+        
+        # 绘制MSD (如果启用)
+        msd_x = start_x + 80
+        if has_msd:
+            svg += self._draw_msd(msd_x, bus_y_pos, 'MSD')
+            svg += self._draw_wire(start_x + 20, bus_y_pos, msd_x - 30, bus_y_pos)
+        
+        # 主正继电器
+        main_pos_x = msd_x + (80 if has_msd else 0) + 40
+        svg += self._draw_wire(msd_x + (40 if has_msd else 20), bus_y_pos, main_pos_x - 40, bus_y_pos)
+        svg += self._draw_contactor(main_pos_x, bus_y_pos, 'KM1\n主正')
+        
+        # 主负继电器
+        bus_y_neg = start_y + 60
+        svg += self._draw_wire(start_x - 20, start_y + 20, start_x - 20, bus_y_neg)
+        svg += self._draw_wire(start_x + 20, start_y + 20, start_x + 20, bus_y_neg)
+        svg += self._draw_wire(start_x - 20, bus_y_neg, start_x + 100 + num_branches * branch_spacing, bus_y_neg)
+        
+        main_neg_x = main_pos_x
+        svg += self._draw_wire(msd_x + (40 if has_msd else 20), bus_y_neg, main_neg_x - 40, bus_y_neg)
+        svg += self._draw_contactor(main_neg_x, bus_y_neg, 'KM2\n主负')
+        
+        # 绘制各电池支路
+        branch_start_x = main_pos_x + 80
+        for i in range(num_branches):
+            bx = branch_start_x + i * branch_spacing
+            
+            # 支路连接点 - 正极
+            svg += self._draw_wire(main_pos_x + 40, bus_y_pos, bx - 10, bus_y_pos)
+            svg += self._draw_wire(bx - 10, bus_y_pos, bx - 10, bus_y_pos - 30)
+            
+            # 支路熔断器
+            fuse_y = bus_y_pos - 30
+            if has_fuse:
+                svg += self._draw_fuse(bx + 20, fuse_y, f'FU{i+1}')
+                svg += self._draw_wire(bx - 10, fuse_y, bx - 20, fuse_y)
+                svg += self._draw_wire(bx + 40, fuse_y, bx + 50, fuse_y)
+            else:
+                svg += self._draw_wire(bx - 10, fuse_y, bx + 50, fuse_y)
+            
+            # 支路继电器 (如果是继电器串并联模式)
+            relay_y = fuse_y - 40
+            if connection_mode == 'relay_series_parallel':
+                svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), fuse_y, bx + 20 + (20 if has_fuse else 30), relay_y)
+                svg += self._draw_contactor(bx + 20 + (20 if has_fuse else 30), relay_y, f'K{i+1}')
+                svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), relay_y - 20, bx + 20 + (20 if has_fuse else 30), relay_y - 40)
+            
+            # 电池串联组
+            battery_y = relay_y - 60 if connection_mode == 'relay_series_parallel' else fuse_y - 40
+            svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), fuse_y, bx + 20 + (20 if has_fuse else 30), battery_y)
+            
+            if branch_series > 1:
+                # 串联多节电池
+                for s in range(branch_series):
+                    cell_x = bx + s * 30
+                    svg += self._draw_battery_cell(cell_x, battery_y, f'B{s+1}')
+                    if s < branch_series - 1:
+                        svg += self._draw_wire(cell_x + 25, battery_y, cell_x + 35, battery_y)
+                svg += self._draw_wire(bx - 20 + (20 if has_fuse else 30), battery_y, bx + (20 if has_fuse else 30), battery_y)
+            else:
+                # 单节电池
+                svg += self._draw_battery_cell(bx + 20 + (20 if has_fuse else 30), battery_y, 'BAT')
+                svg += self._draw_wire(bx - 20 + (20 if has_fuse else 30), battery_y, bx + (20 if has_fuse else 30), battery_y)
+            
+            # 支路负极
+            neg_y = bus_y_neg + 30
+            svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), battery_y, bx + 20 + (20 if has_fuse else 30), neg_y)
+            svg += self._draw_wire(bx - 20 + (20 if has_fuse else 30), battery_y, bx - 20 + (20 if has_fuse else 30), neg_y)
+            svg += self._draw_wire(bx - 20 + (20 if has_fuse else 30), neg_y, bx + 20 + (20 if has_fuse else 30), neg_y)
+            svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), neg_y, bx + 20 + (20 if has_fuse else 30), bus_y_neg)
+            
+            # 支路汇总到主负汇流排
+            svg += self._draw_wire(bx + 20 + (20 if has_fuse else 30), bus_y_neg, main_neg_x + 40 + i * branch_spacing, bus_y_neg)
+        
+        # 预充回路
+        if has_precharge:
+            precharge_x = branch_start_x + num_branches * branch_spacing + 60
+            svg += self._draw_wire(main_pos_x + 40, bus_y_pos, precharge_x - 60, bus_y_pos)
+            svg += self._draw_wire(main_pos_x + 40, bus_y_pos, precharge_x - 60, bus_y_pos)
+            
+            svg += self._draw_wire(precharge_x - 60, bus_y_pos, precharge_x - 60, bus_y_neg + 100)
+            
+            # 预充继电器
+            svg += self._draw_contactor(precharge_x - 30, bus_y_neg + 100, 'KM3\n预充')
+            
+            # 预充电阻
+            svg += self._draw_wire(precharge_x + 10, bus_y_neg + 100, precharge_x + 40, bus_y_neg + 100)
+            svg += self._draw_resistor(precharge_x + 70, bus_y_neg + 100, 'R1\n100Ω')
+            
+            # 连接预充输出到主负
+            svg += self._draw_wire(precharge_x + 100, bus_y_neg + 100, precharge_x + 120, bus_y_neg + 100)
+            svg += self._draw_wire(precharge_x + 120, bus_y_neg + 100, precharge_x + 120, bus_y_neg + 20)
+            svg += self._draw_wire(precharge_x + 120, bus_y_neg + 20, main_neg_x + 40, bus_y_neg)
+        
+        # 电流传感器
+        sensor_x = main_neg_x + 40 + num_branches * branch_spacing + 20
+        if has_sensor:
+            svg += self._draw_wire(main_neg_x + 40, bus_y_neg, sensor_x - 30, bus_y_neg)
+            svg += self._draw_sensor(sensor_x, bus_y_neg, 'CT\n电流')
+            svg += self._draw_wire(sensor_x + 30, bus_y_neg, sensor_x + 60, bus_y_neg)
+        
+        # MCU电机控制器
+        mcu_x = sensor_x + 80 if has_sensor else main_neg_x + 60 + num_branches * branch_spacing
+        svg += self._draw_wire(main_pos_x + 40, bus_y_pos, mcu_x - 40, bus_y_pos)
+        svg += self._draw_wire(mcu_x - 40, bus_y_pos, mcu_x - 40, start_y)
+        
+        neg_conn_y = bus_y_neg if has_sensor else bus_y_neg
+        svg += self._draw_wire(sensor_x + 30 if has_sensor else main_neg_x + 40, bus_y_neg, mcu_x - 40, bus_y_neg)
+        svg += self._draw_wire(mcu_x - 40, bus_y_neg, mcu_x - 40, start_y + 20)
+        
+        svg += self._draw_motor(mcu_x, start_y, 'MCU\n电机控制器')
+        svg += self._draw_wire(mcu_x - 40, start_y, mcu_x - 25, start_y)
+        svg += self._draw_wire(mcu_x - 40, start_y + 20, mcu_x - 25, start_y + 20)
+        
+        # BMS主控
+        svg += self._draw_bms(start_x + 50, start_y - 120, 'BMS\n主控')
+        
+        # 配置标注
+        config_label = f"支路数:{num_branches}"
+        if branch_series > 1:
+            config_label += f" | 串联:{branch_series}S"
+        if has_msd:
+            config_label += " | MSD"
+        if connection_mode == 'relay_series_parallel':
+            config_label += " | 继电器串并联"
+        
+        svg += f'<text x="{start_x + 200}" y="{start_y - 130}" class="label">{config_label}</text>'
+        
+        return svg
+    
+    def _draw_msd(self, x: int, y: int, label: str = '') -> str:
+        """绘制MSD (手动服务断开) 符号"""
+        return f'''
+  <g transform="translate({x},{y})">
+    <rect x="-25" y="-12" width="50" height="24" class="component"/>
+    <line x1="-35" y1="0" x2="-25" y2="0" class="wire"/>
+    <line x1="25" y1="0" x2="35" y2="0" class="wire"/>
+    <line x1="-15" y1="-12" x2="-15" y2="12" class="wire"/>
+    <line x1="15" y1="-12" x2="15" y2="12" class="wire"/>
+    <line x1="-15" y1="0" x2="15" y2="0" class="wire"/>
+    <text x="0" y="28" class="label">{label}</text>
+  </g>'''
+    
+    def _draw_battery_cell(self, x: int, y: int, label: str = '') -> str:
+        """绘制单节电池单体"""
+        return f'''
+  <g transform="translate({x},{y})">
+    <line x1="-12" y1="-15" x2="-12" y2="15" class="wire" stroke-width="3"/>
+    <line x1="-4" y1="-8" x2="-4" y2="8" class="wire"/>
+    <line x1="4" y1="-15" x2="4" y2="15" class="wire" stroke-width="3"/>
+    <line x1="12" y1="-8" x2="12" y2="8" class="wire"/>
+    <text x="0" y="30" class="label" font-size="10">{label}</text>
+    <text x="-8" y="-5" class="label" font-size="8">+</text>
+    <text x="8" y="-5" class="label" font-size="8">-</text>
+  </g>'''
     
     def _draw_precharge_loop(self, params: Dict) -> str:
         """绘制预充回路"""

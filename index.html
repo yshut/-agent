@@ -3,725 +3,834 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BMS电气图生成Agent</title>
+    <title>电气图生成器</title>
     <style>
-        :root {
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
-            --success: #22c55e;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --border: rgba(255,255,255,0.1);
-        }
-        
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #0a0e14;
+            color: #e6edf3;
             min-height: 100vh;
-        }
-        
-        /* 导航栏 */
-        .navbar {
-            background: var(--card);
-            border-bottom: 1px solid var(--border);
-            padding: 16px 24px;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex-direction: column;
         }
-        
-        .navbar h1 {
-            font-size: 1.5rem;
+        header {
+            background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 100%);
+            padding: 20px 40px;
+            border-bottom: 1px solid #21262d;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #58a6ff;
+        }
+        .main {
+            flex: 1;
             display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .navbar .logo {
-            font-size: 2rem;
-        }
-        
-        /* 主容器 */
-        .container {
+            padding: 30px 40px;
+            gap: 30px;
             max-width: 1400px;
             margin: 0 auto;
-            padding: 24px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
+            width: 100%;
         }
-        
-        @media (max-width: 1024px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
-        }
-        
-        /* 卡片 */
-        .card {
-            background: var(--card);
-            border-radius: 16px;
-            padding: 24px;
-            border: 1px solid var(--border);
-        }
-        
-        .card-header {
+        .input-col {
+            width: 380px;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 20px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
+            flex-direction: column;
+            gap: 16px;
         }
-        
-        .card-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        /* 输入区域 */
-        .input-group {
-            margin-bottom: 16px;
-        }
-        
-        .input-group label {
-            display: block;
-            margin-bottom: 8px;
-            color: var(--muted);
-            font-size: .9rem;
-        }
-        
         textarea {
             width: 100%;
-            min-height: 200px;
+            height: 160px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
             padding: 16px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            color: var(--text);
-            font-size: .95rem;
-            line-height: 1.6;
+            color: #e6edf3;
+            font-size: 14px;
+            line-height: 1.8;
             resize: vertical;
+            transition: border-color 0.2s;
         }
-        
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            background: rgba(255,255,255,0.08);
-        }
-        
-        textarea::placeholder {
-            color: var(--muted);
-        }
-        
-        /* 按钮 */
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        
-        .btn {
-            padding: 12px 24px;
+        textarea:focus { outline: none; border-color: #58a6ff; }
+        textarea::placeholder { color: #484f58; }
+        .btn-generate {
+            padding: 14px;
+            background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+            color: #fff;
             border: none;
             border-radius: 10px;
-            font-size: .95rem;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
-            transition: all .2s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            transition: all 0.2s;
         }
-        
-        .btn:hover {
-            transform: translateY(-2px);
-            opacity: .9;
-        }
-        
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-        }
-        
-        .btn-success {
-            background: var(--success);
-            color: white;
-        }
-        
-        .btn-warning {
-            background: var(--warning);
-            color: #000;
-        }
-        
-        .btn-danger {
-            background: var(--danger);
-            color: white;
-        }
-        
-        .btn-ghost {
-            background: rgba(255,255,255,0.1);
-            color: var(--text);
-        }
-        
-        .btn:disabled {
-            opacity: .5;
-            cursor: not-allowed;
-        }
-        
-        /* 模板选择 */
-        .template-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-        
-        .template-card {
-            background: rgba(255,255,255,0.05);
-            border: 2px solid var(--border);
-            border-radius: 12px;
-            padding: 16px;
+        .btn-generate:hover { background: linear-gradient(135deg, #2ea043 0%, #3fb950 100%); transform: translateY(-1px); }
+        .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .loading { display: none; align-items: center; gap: 10px; color: #58a6ff; font-size: 13px; }
+        .loading.active { display: flex; }
+        .spinner { width: 16px; height: 16px; border: 2px solid #30363d; border-top-color: #58a6ff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .examples { font-size: 12px; color: #484f58; }
+        .examples span { color: #58a6ff; cursor: pointer; margin: 0 3px; }
+        .examples span:hover { text-decoration: underline; }
+        .status { font-size: 12px; min-height: 18px; color: #8b949e; }
+        .status.ok { color: #3fb950; }
+        .status.err { color: #f85149; }
+        .preview-col { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .preview-header { padding: 12px 20px; border-bottom: 1px solid #21262d; background: #161b22; display: flex; justify-content: space-between; align-items: center; border-radius: 10px 10px 0 0; }
+        .preview-header h3 { font-size: 13px; color: #8b949e; }
+        .preview-actions { display: flex; gap: 8px; }
+        .preview-actions button { padding: 6px 14px; font-size: 12px; background: transparent; color: #8b949e; border: 1px solid #30363d; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .preview-actions button:hover { background: #21262d; color: #e6edf3; }
+        .preview-body { flex: 1; overflow: auto; padding: 20px; background: #010409; border-radius: 0 0 10px 10px; display: flex; justify-content: center; align-items: center; }
+        .placeholder { text-align: center; color: #484f58; }
+        .placeholder .icon { font-size: 56px; margin-bottom: 12px; opacity: 0.4; }
+        .placeholder p { font-size: 13px; }
+        .preview-body svg, .preview-body img { max-width: 100%; max-height: 100%; }
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #2ea043; color: #fff; padding: 10px 22px; border-radius: 8px; font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 1000; }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.e { background: #da3633; }
+        .ai-hint { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #8b949e; display: none; }
+        .ai-hint.show { display: block; }
+        .ai-hint .row { display: flex; gap: 8px; margin: 3px 0; }
+        .ai-hint .key { color: #58a6ff; min-width: 55px; }
+        .analysis-panel { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #c9d1d9; display: none; max-height: 310px; overflow: auto; }
+        .analysis-panel.show { display: block; }
+        .analysis-panel h4 { font-size: 12px; color: #58a6ff; margin: 10px 0 5px; }
+        .analysis-panel h4:first-child { margin-top: 0; }
+        .analysis-panel ul { margin-left: 18px; }
+        .analysis-panel li { margin: 3px 0; line-height: 1.45; }
+        .analysis-panel a { color: #58a6ff; text-decoration: none; }
+        .analysis-panel a:hover { text-decoration: underline; }
+        .mini-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 11px; }
+        .mini-table th, .mini-table td { border: 1px solid #30363d; padding: 5px 6px; text-align: left; vertical-align: top; }
+        .mini-table th { color: #58a6ff; background: #161b22; font-weight: 600; }
+        .table-scroll { overflow: auto; max-height: 220px; }
+        .format-select { display: flex; gap: 16px; font-size: 13px; color: #8b949e; }
+        .format-select input { margin-right: 4px; }
+        .format-select label { cursor: pointer; }
+        .format-select input:checked + span { color: #58a6ff; }
+        .action-row { display: flex; gap: 10px; }
+        .action-row button { flex: 1; }
+        .btn-secondary {
+            padding: 14px;
+            background: #161b22;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all .2s;
+            transition: all 0.2s;
         }
-        
-        .template-card:hover {
-            border-color: var(--primary);
-            background: rgba(59, 130, 246, 0.1);
-        }
-        
-        .template-card.active {
-            border-color: var(--primary);
-            background: rgba(59, 130, 246, 0.2);
-        }
-        
-        .template-card h4 {
-            font-size: .95rem;
-            margin-bottom: 4px;
-        }
-        
-        .template-card p {
-            font-size: .8rem;
-            color: var(--muted);
-        }
-        
-        /* 预览区域 */
-        .preview-container {
-            background: #1a1a2e;
-            border-radius: 12px;
-            min-height: 400px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: auto;
-            position: relative;
-            transition: background 0.3s;
-        }
-        
-        .preview-container svg {
-            max-width: 100%;
-            height: auto;
-        }
-        
-        .preview-placeholder {
-            color: #64748b;
-            text-align: center;
-            padding: 40px;
-        }
-        
-        .preview-placeholder .icon {
-            font-size: 4rem;
-            margin-bottom: 16px;
-            opacity: .5;
-        }
-        
-        /* 结果信息 */
-        .result-info {
-            margin-top: 16px;
-            padding: 16px;
-            background: rgba(34, 197, 94, 0.1);
-            border-radius: 10px;
-            border: 1px solid rgba(34, 197, 94, 0.3);
-        }
-        
-        .result-info.error {
-            background: rgba(239, 68, 68, 0.1);
-            border-color: rgba(239, 68, 68, 0.3);
-        }
-        
-        .result-info h4 {
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .result-info .detail {
-            font-size: .85rem;
-            color: var(--muted);
-        }
-        
-        /* 历史记录 */
-        .history-list {
-            max-height: 300px;
-            overflow-y: auto;
-        }
-        
-        .history-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px;
-            border-bottom: 1px solid var(--border);
-        }
-        
-        .history-item:last-child {
-            border-bottom: none;
-        }
-        
-        .history-item .filename {
-            font-size: .9rem;
-            font-weight: 500;
-        }
-        
-        .history-item .time {
-            font-size: .8rem;
-            color: var(--muted);
-        }
-        
-        .history-item .actions {
-            display: flex;
-            gap: 8px;
-        }
-        
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: .8rem;
-        }
-        
-        /* 加载动画 */
-        .loading {
-            display: none;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            padding: 20px;
-        }
-        
-        .loading.active {
-            display: flex;
-        }
-        
-        .spinner {
-            width: 24px;
-            height: 24px;
-            border: 3px solid var(--border);
-            border-top-color: var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        /* 提示框 */
-        .toast {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: var(--success);
-            color: white;
-            padding: 12px 24px;
-            border-radius: 10px;
-            font-weight: 500;
-            opacity: 0;
-            transform: translateX(100px);
-            transition: all .3s;
-            z-index: 1000;
-        }
-        
-        .toast.show {
-            opacity: 1;
-            transform: translateX(0);
-        }
-        
-        .toast.error {
-            background: var(--danger);
-        }
-        
-        /* 快捷键提示 */
-        .shortcut-hint {
-            font-size: .8rem;
-            color: var(--muted);
-            margin-top: 8px;
-        }
-        
-        .shortcut-hint kbd {
-            background: rgba(255,255,255,0.1);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: monospace;
-        }
+        .btn-secondary:hover { background: #21262d; border-color: #58a6ff; }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .chat-panel { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .chat-title { font-size: 12px; color: #58a6ff; font-weight: 600; }
+        .chat-log { max-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+        .chat-line { padding: 7px 9px; border-radius: 8px; line-height: 1.45; background: #161b22; color: #c9d1d9; word-break: break-word; }
+        .chat-line.user { border-left: 2px solid #3fb950; }
+        .chat-line.ai { border-left: 2px solid #58a6ff; }
+        .chat-input { height: 72px; min-height: 72px; padding: 10px; border-radius: 8px; font-size: 13px; }
+        .chat-actions { display: flex; gap: 8px; }
+        .chat-actions button { flex: 1; padding: 10px; font-size: 13px; }
+        .pref-panel { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; }
+        .pref-summary { cursor: pointer; padding: 12px; font-size: 12px; color: #58a6ff; font-weight: 600; list-style: none; }
+        .pref-summary::-webkit-details-marker { display: none; }
+        .pref-body { border-top: 1px solid #30363d; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .pref-list { max-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+        .pref-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: 8px; background: #161b22; color: #c9d1d9; }
+        .pref-item span { flex: 1; line-height: 1.45; }
+        .pref-del { flex: 0 0 auto; padding: 2px 6px; border: 1px solid #30363d; border-radius: 5px; background: transparent; color: #8b949e; cursor: pointer; }
+        .pref-del:hover { color: #f85149; border-color: #f85149; }
+        .pref-add { display: flex; gap: 8px; }
+        .pref-add input { flex: 1; min-width: 0; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 9px; color: #e6edf3; font-size: 12px; }
+        .pref-add button { padding: 9px 12px; font-size: 12px; }
     </style>
 </head>
 <body>
-    <div class="toast" id="toast"></div>
-    
-    <!-- 导航栏 -->
-    <nav class="navbar">
-        <h1>
-            <span class="logo">⚡</span>
-            BMS电气图生成Agent
-        </h1>
-        <div style="display: flex; gap: 12px;">
-            <button class="btn btn-ghost btn-sm" onclick="showHistory()">📁 历史记录</button>
-            <button class="btn btn-ghost btn-sm" onclick="window.open('/docs', '_blank')">📖 API文档</button>
-        </div>
-    </nav>
-    
-    <!-- 主容器 -->
-    <div class="container">
-        <!-- 左侧：输入区域 -->
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">📝 输入配置</h3>
-                <button class="btn btn-ghost btn-sm" onclick="clearInput()">清空</button>
-            </div>
-            
-            <!-- 模板选择 -->
-            <div class="input-group">
-                <label>选择模板（可选）</label>
-                <div class="template-grid" id="templateGrid">
-                    <!-- 动态加载 -->
-                </div>
-            </div>
-            
-            <!-- 主题选择 -->
-            <div class="input-group">
-                <label>图表主题</label>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-primary btn-sm" id="themeDark" onclick="setTheme('dark')">🌙 深色主题</button>
-                    <button class="btn btn-ghost btn-sm" id="themeLight" onclick="setTheme('light')">☀️ 浅色主题</button>
-                </div>
-            </div>
-            
-            <!-- 文本输入 -->
-            <div class="input-group">
-                <label>技术协议/描述</label>
-                <textarea id="inputText" placeholder="请输入技术协议或电路描述，例如：
+    <header>
+        <h1>⚡ 电气图生成器</h1>
+    </header>
 
-BMS高压配电箱主回路：
-- 电池包总正 → 熔断器FU1 → 主正接触器KM1 → 电机控制器
-- 电池包总负 → 熔断器FU2 → 主负接触器KM2 → 电流传感器CT → 电机控制器
-- 预充回路：预充接触器KM3 + 预充电阻R1(100Ω)
-- 参数：320V / 200A"></textarea>
-                <div class="shortcut-hint">
-                    按 <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 快速生成
-                </div>
+    <div class="main">
+        <div class="input-col">
+            <textarea id="inputText" placeholder="描述你的电路，例如：高压配电箱，电池包320V200A，主正接FU1再接KM1，预充电阻100Ω和KM3"></textarea>
+            <div class="examples">
+                示例：
+                <span onclick="setExample(0)">高压配电箱</span>
+                <span onclick="setExample(1)">多支路电池</span>
+                <span onclick="setExample(2)">充电回路</span>
+                <span onclick="setExample(3)">电动车电路</span>
             </div>
-            
-            <!-- 操作按钮 -->
-            <div class="btn-group">
-                <button class="btn btn-primary" onclick="generate()" id="btnGenerate">
-                    ⚡ 生成电气图
-                </button>
-                <button class="btn btn-ghost" onclick="loadExample()">
-                    📋 加载示例
-                </button>
+            <div class="format-select">
+                <label><input type="radio" name="format" value="svg" checked> SVG图片</label>
+                <label><input type="radio" name="format" value="drawio"> draw.io 可编辑</label>
             </div>
-            
-            <!-- 加载状态 -->
+            <div class="action-row">
+                <button class="btn-secondary" id="btnTable" onclick="generateConnectionTable()">生成接口表</button>
+                <button class="btn-generate" id="btnGen" onclick="generate()">生成电气图</button>
+            </div>
             <div class="loading" id="loading">
                 <div class="spinner"></div>
-                <span>正在生成电气图...</span>
+                <span>AI正在分析并生成...</span>
             </div>
-            
-            <!-- 结果信息 -->
-            <div id="resultInfo" style="display: none;"></div>
-        </div>
-        
-        <!-- 右侧：预览区域 -->
-        <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">🖼️ 预览</h3>
-                <div class="btn-group">
-                    <button class="btn btn-success btn-sm" onclick="downloadSVG()" id="btnDownload" style="display: none;">
-                        ⬇️ 下载SVG
-                    </button>
-                    <button class="btn btn-ghost btn-sm" onclick="zoomIn()">🔍+</button>
-                    <button class="btn btn-ghost btn-sm" onclick="zoomOut()">🔍-</button>
+            <div class="status" id="status"></div>
+            <details class="pref-panel" id="prefPanel">
+                <summary class="pref-summary">用户偏好记忆</summary>
+                <div class="pref-body">
+                    <div class="pref-list" id="prefList">
+                        <div class="chat-line ai">正在加载偏好...</div>
+                    </div>
+                    <div class="pref-add">
+                        <input id="prefInput" placeholder="添加偏好，例如：以后电池只画BAT+ / BAT-端子框">
+                        <button class="btn-secondary" onclick="addPreference()">添加</button>
+                    </div>
+                </div>
+            </details>
+            <div class="chat-panel">
+                <div class="chat-title">多轮修改</div>
+                <div class="chat-log" id="chatLog">
+                    <div class="chat-line ai">生成图后可以继续说：把KM1往右移、增加绝缘检测、继续补齐引脚标注。</div>
+                </div>
+                <textarea class="chat-input" id="chatInput" placeholder="输入修改意见或继续补充，例如：把预充回路放到主正下方，并补齐CAN引脚标注"></textarea>
+                <div class="chat-actions">
+                    <button class="btn-secondary" id="btnChat" onclick="chatWithAI()">发送修改</button>
                 </div>
             </div>
-            
-            <div class="preview-container" id="previewContainer">
-                <div class="preview-placeholder">
+            <div class="ai-hint" id="aiHint">
+                <div class="row"><span class="key">电路类型</span><span id="hType"></span></div>
+                <div class="row"><span class="key">电压</span><span id="hVoltage"></span></div>
+                <div class="row"><span class="key">电流</span><span id="hCurrent"></span></div>
+                <div class="row"><span class="key">元件</span><span id="hComps"></span></div>
+            </div>
+            <div class="analysis-panel" id="analysisPanel"></div>
+        </div>
+
+        <div class="preview-col">
+            <div class="preview-header">
+                <h3>📄 预览</h3>
+                <div class="preview-actions">
+                    <button id="btnOpen" onclick="openInNewWindow()" style="display:none;">🔗 新窗口</button>
+                    <button id="btnVision" onclick="optimizeWithVision()" style="display:none;">AI视觉优化</button>
+                    <button id="btnQet" onclick="downloadQET()" style="display:none;">⬇️ 下载QET</button>
+                    <button id="btnDown" onclick="downloadSVG()" style="display:none;">⬇️ 下载</button>
+                </div>
+            </div>
+            <div class="preview-body" id="previewBody">
+                <div class="placeholder">
                     <div class="icon">⚡</div>
-                    <p>输入技术协议或描述，生成电气原理图</p>
-                    <p style="margin-top: 8px; font-size: .85rem;">支持BMS高压配电箱、电机控制回路等场景</p>
+                    <p>输入电路描述，AI自动生成电气图</p>
                 </div>
             </div>
         </div>
     </div>
-    
-    <!-- 历史记录弹窗 -->
-    <div id="historyModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; align-items: center; justify-content: center;">
-        <div class="card" style="max-width: 600px; width: 90%; max-height: 80vh; overflow: auto;">
-            <div class="card-header">
-                <h3 class="card-title">📁 生成历史</h3>
-                <button class="btn btn-ghost btn-sm" onclick="closeHistory()">✕</button>
-            </div>
-            <div class="history-list" id="historyList">
-                <!-- 动态加载 -->
-            </div>
-        </div>
-    </div>
-    
+
+    <div class="toast" id="toast"></div>
+
     <script>
-        // 状态
-        let currentFile = null;
-        let currentZoom = 1;
-        let selectedTemplate = null;
-        let templates = [];
-        let currentTheme = 'dark'; // 默认深色主题
-        
-        // 设置主题
-        function setTheme(theme) {
-            currentTheme = theme;
-            document.getElementById('themeDark').className = theme === 'dark' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-            document.getElementById('themeLight').className = theme === 'light' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-            
-            // 更新预览区域背景
-            const preview = document.getElementById('previewContainer');
-            preview.style.background = theme === 'dark' ? '#1a1a2e' : '#ffffff';
-        }
-        
-        // 初始化
-        document.addEventListener('DOMContentLoaded', () => {
-            loadTemplates();
-            setupShortcuts();
-        });
-        
-        // 加载模板
-        async function loadTemplates() {
+        let currentArtifact = {
+            downloadFile: null,
+            previewFile: null,
+            format: 'svg',
+            circuitData: null,
+            qetFile: null,
+            description: '',
+            connectionTable: null,
+            conversationId: null
+        };
+
+        const examples = [
+            "高压配电箱主回路，电池包320V200A，主正接熔断器FU1再接主正接触器KM1，主负接熔断器FU2再接主负接触器KM2，预充电阻100欧姆和预充接触器KM3，有MSD",
+            "4条支路并联电池包，每条支路由串联3个电池模组组成，包含MSD和预充回路，电压400V电流300A",
+            "BMS高压配电系统，包含主正KM1主负KM2，预充R1和KM3，快充接口带充电接触器KM4，电压600V电流400A，有MSD保护",
+            "电动车电路：电池包，KM1主正接触器，KM2主负接触器，预充电阻R1和预充接触器KM3，电机控制器MCU"
+        ];
+
+        function setExample(i) { document.getElementById('inputText').value = examples[i]; }
+
+        async function loadPreferences() {
+            const list = document.getElementById('prefList');
             try {
-                const res = await fetch('/api/templates');
+                const res = await fetch('/api/preferences');
                 const data = await res.json();
-                templates = data.templates || [];
-                renderTemplates();
+                if (!res.ok || !data.success) throw new Error(data.detail || '加载偏好失败');
+                renderPreferences(data.rules || []);
             } catch (e) {
-                console.error('加载模板失败:', e);
+                list.innerHTML = `<div class="chat-line ai">${escapeHtml(e.message)}</div>`;
             }
         }
-        
-        // 渲染模板选择
-        function renderTemplates() {
-            const grid = document.getElementById('templateGrid');
-            grid.innerHTML = templates.map(t => `
-                <div class="template-card" onclick="selectTemplate('${t.id}')" id="tpl-${t.id}">
-                    <h4>${t.name}</h4>
-                    <p>${t.description}</p>
+
+        function renderPreferences(rules) {
+            const list = document.getElementById('prefList');
+            if (!rules.length) {
+                list.innerHTML = '<div class="chat-line ai">暂无偏好规则</div>';
+                return;
+            }
+            list.innerHTML = rules.map(item => `
+                <div class="pref-item">
+                    <span><b>${escapeHtml(item.category || '偏好')}</b>：${escapeHtml(item.rule || '')}</span>
+                    <button class="pref-del" onclick="deletePreference('${escapeAttr(item.rule || '')}')">删</button>
                 </div>
             `).join('');
         }
-        
-        // 选择模板
-        function selectTemplate(id) {
-            selectedTemplate = id;
-            document.querySelectorAll('.template-card').forEach(el => el.classList.remove('active'));
-            document.getElementById('tpl-' + id)?.classList.add('active');
-        }
-        
-        // 生成电气图
-        async function generate() {
-            const text = document.getElementById('inputText').value.trim();
-            if (!text) {
-                showToast('请输入技术协议或描述', 'error');
-                return;
-            }
-            
-            const btn = document.getElementById('btnGenerate');
-            const loading = document.getElementById('loading');
-            const resultInfo = document.getElementById('resultInfo');
-            
-            btn.disabled = true;
-            loading.classList.add('active');
-            resultInfo.style.display = 'none';
-            
+
+        async function addPreference() {
+            const input = document.getElementById('prefInput');
+            const rule = input.value.trim();
+            if (!rule) { showToast('请输入偏好规则', 'e'); return; }
             try {
-                const res = await fetch('/api/generate', {
+                const res = await fetch('/api/preferences', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        text: text,
-                        template_id: selectedTemplate,
-                        theme: currentTheme
-                    })
+                    body: JSON.stringify({ rule, category: '绘图偏好' })
                 });
-                
                 const data = await res.json();
-                
-                if (data.success) {
-                    currentFile = data.filename;
-                    
-                    // 加载SVG预览
-                    const svgRes = await fetch(data.download_url);
-                    const svgText = await svgRes.text();
-                    document.getElementById('previewContainer').innerHTML = svgText;
-                    
-                    // 显示下载按钮
-                    document.getElementById('btnDownload').style.display = 'flex';
-                    
-                    // 显示结果信息
-                    resultInfo.style.display = 'block';
-                    resultInfo.className = 'result-info';
-                    resultInfo.innerHTML = `
-                        <h4>✅ 生成成功</h4>
-                        <div class="detail">
-                            <p>电路类型: ${data.circuit_type}</p>
-                            <p>识别元件: ${data.components.join(', ')}</p>
-                            <p>使用模板: ${data.template_used}</p>
-                        </div>
-                    `;
-                    
-                    showToast('电气图生成成功！');
-                } else {
-                    throw new Error(data.detail || '生成失败');
-                }
+                if (!res.ok || !data.success) throw new Error(data.detail || '添加偏好失败');
+                input.value = '';
+                renderPreferences(data.rules || []);
+                showToast('偏好已保存');
             } catch (e) {
-                resultInfo.style.display = 'block';
-                resultInfo.className = 'result-info error';
-                resultInfo.innerHTML = `<h4>❌ 生成失败</h4><div class="detail">${e.message}</div>`;
-                showToast('生成失败: ' + e.message, 'error');
+                showToast(e.message, 'e');
+            }
+        }
+
+        async function deletePreference(rule) {
+            try {
+                const res = await fetch('/api/preferences', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rule, category: '绘图偏好' })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.detail || '删除偏好失败');
+                renderPreferences(data.rules || []);
+                showToast(data.removed ? '偏好已删除' : '未找到该偏好');
+            } catch (e) {
+                showToast(e.message, 'e');
+            }
+        }
+
+        async function generateConnectionTable() {
+            const text = document.getElementById('inputText').value.trim();
+            if (!text) { showToast('请输入电路描述', 'e'); return; }
+            const btn = document.getElementById('btnTable');
+            const loading = document.getElementById('loading');
+            const status = document.getElementById('status');
+            const panel = document.getElementById('analysisPanel');
+
+            btn.disabled = true;
+            loading.classList.add('active');
+            status.textContent = '正在按skill和memory生成Excel接口表...';
+            status.className = 'status';
+            panel.classList.remove('show');
+            panel.innerHTML = '';
+
+            try {
+                const res = await fetch('/api/generate/connection-table', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, output_format: 'svg' })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+                    throw new Error(detail || '接口表生成失败');
+                }
+                currentArtifact.connectionTable = data;
+                currentArtifact.description = text;
+                renderConnectionTable(data);
+                status.textContent = `接口表已生成：${data.filename}`;
+                status.className = 'status ok';
+                showToast('接口表已生成，可先审查再生成图');
+            } catch (e) {
+                status.textContent = '接口表生成失败：' + e.message;
+                status.className = 'status err';
+                showToast(e.message, 'e');
             } finally {
                 btn.disabled = false;
                 loading.classList.remove('active');
             }
         }
-        
-        // 下载SVG
-        function downloadSVG() {
-            if (!currentFile) return;
-            window.open(`/api/download/${currentFile}`, '_blank');
-        }
-        
-        // 缩放控制
-        function zoomIn() {
-            currentZoom = Math.min(currentZoom + 0.2, 3);
-            applyZoom();
-        }
-        
-        function zoomOut() {
-            currentZoom = Math.max(currentZoom - 0.2, 0.3);
-            applyZoom();
-        }
-        
-        function applyZoom() {
-            const svg = document.querySelector('#previewContainer svg');
-            if (svg) {
-                svg.style.transform = `scale(${currentZoom})`;
-                svg.style.transformOrigin = 'center center';
-            }
-        }
-        
-        // 加载示例
-        function loadExample() {
-            document.getElementById('inputText').value = `BMS高压配电箱主回路：
-- 电池包总正 → 熔断器FU1 → 主正接触器KM1 → 电机控制器
-- 电池包总负 → 熔断器FU2 → 主负接触器KM2 → 电流传感器CT → 电机控制器
-- 预充回路：预充接触器KM3 + 预充电阻R1(100Ω)
-- 快充接口：快充接触器KM4
-- 参数：320V / 200A / 100Ω`;
-            
-            showToast('已加载示例配置');
-        }
-        
-        // 清空输入
-        function clearInput() {
-            document.getElementById('inputText').value = '';
-            document.getElementById('previewContainer').innerHTML = `
-                <div class="preview-placeholder">
-                    <div class="icon">⚡</div>
-                    <p>输入技术协议或描述，生成电气原理图</p>
-                </div>
-            `;
-            document.getElementById('resultInfo').style.display = 'none';
-            document.getElementById('btnDownload').style.display = 'none';
-            currentFile = null;
-            selectedTemplate = null;
-            document.querySelectorAll('.template-card').forEach(el => el.classList.remove('active'));
-        }
-        
-        // 显示历史记录
-        async function showHistory() {
-            const modal = document.getElementById('historyModal');
-            modal.style.display = 'flex';
-            
+
+        async function generate() {
+            const text = document.getElementById('inputText').value.trim();
+            if (!text) { showToast('请输入电路描述', 'e'); return; }
+            const format = document.querySelector('input[name="format"]:checked').value;
+
+            const btn = document.getElementById('btnGen');
+            const loading = document.getElementById('loading');
+            const status = document.getElementById('status');
+            let data = null;
+
+            btn.disabled = true;
+            loading.classList.add('active');
+            status.textContent = '';
+            status.className = 'status';
+            currentArtifact.conversationId = null;
+            document.getElementById('aiHint').classList.remove('show');
+            document.getElementById('btnVision').style.display = 'none';
+            document.getElementById('btnQet').style.display = 'none';
+            const panel = document.getElementById('analysisPanel');
+            panel.classList.remove('show');
+            panel.innerHTML = '';
+
             try {
-                const res = await fetch('/api/history');
-                const data = await res.json();
-                
-                const list = document.getElementById('historyList');
-                if (data.files.length === 0) {
-                    list.innerHTML = '<div style="text-align: center; padding: 40px; color: var(--muted);">暂无历史记录</div>';
-                } else {
-                    list.innerHTML = data.files.map(f => `
-                        <div class="history-item">
-                            <div>
-                                <div class="filename">${f.filename}</div>
-                                <div class="time">${new Date(f.created_at).toLocaleString()}</div>
-                            </div>
-                            <div class="actions">
-                                <a href="${f.download_url}" target="_blank" class="btn btn-ghost btn-sm">下载</a>
-                            </div>
-                        </div>
-                    `).join('');
+                // Two-step flow: build auditable Excel table, then ask LLM only for layout.
+                const response = await fetch('/api/generate/from-connection-table', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, output_format: format })
+                });
+                data = await response.json();
+                if (!response.ok || !data.success) {
+                    const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+                    throw new Error(detail || '生成失败');
+                }
+
+                if (data && data.success) {
+                    currentArtifact = {
+                        downloadFile: data.filename,
+                        previewFile: data.filename,
+                        format: data.filename && data.filename.endsWith('.drawio') ? 'drawio' : 'svg',
+                        circuitData: data.circuit_data || data,
+                        qetFile: data.qet_filename || null,
+                        description: text,
+                        connectionTable: data.connection_table || null,
+                        conversationId: currentArtifact.conversationId || null
+                    };
+                    const downBtn = document.getElementById('btnDown');
+                    downBtn.textContent = currentArtifact.format === 'drawio' ? '⬇️ 下载draw.io' : '⬇️ 下载';
+
+                    const svgRes = await fetch(`/output/${data.filename}`);
+                    document.getElementById('previewBody').innerHTML = await svgRes.text();
+
+                    document.getElementById('btnOpen').style.display = 'inline-block';
+                    document.getElementById('btnVision').style.display = 'inline-block';
+                    document.getElementById('btnQet').style.display = 'inline-block';
+                    document.getElementById('btnDown').style.display = 'inline-block';
+
+                    const info = data.circuit_data || data;
+                    document.getElementById('hType').textContent = data.circuit_type || 'LLM设计电路';
+                    document.getElementById('hVoltage').textContent = '由LLM/memory推断';
+                    document.getElementById('hCurrent').textContent = '由LLM/memory推断';
+                    const comps = (info.components || data.components || []).map(c => c.label || c.id || c.type || c).join(', ') || 'LLM自动设计';
+                    document.getElementById('hComps').textContent = comps;
+                    document.getElementById('aiHint').classList.add('show');
+                    renderAnalysis(data.analysis_trace || info.analysis_trace || {}, data);
+                    if (data.connection_table) renderConnectionTable(data.connection_table, true);
+
+                    status.textContent = '✅ 生成成功 (' + (currentArtifact.format === 'drawio' ? 'draw.io可编辑文件' : 'SVG图片') + ')';
+                    status.className = 'status ok';
+                    if (currentArtifact.format === 'drawio') {
+                        showToast('点击"下载draw.io"保存文件，双击即可用draw.io打开编辑！');
+                    } else {
+                        showToast('电气图生成成功！');
+                    }
+                } else if (!data) {
+                    throw new Error('未收到完整响应');
                 }
             } catch (e) {
-                console.error('加载历史失败:', e);
-            }
-        }
-        
-        // 关闭历史记录
-        function closeHistory() {
-            document.getElementById('historyModal').style.display = 'none';
-        }
-        
-        // 快捷键
-        function setupShortcuts() {
-            document.getElementById('inputText').addEventListener('keydown', (e) => {
-                if (e.ctrlKey && e.key === 'Enter') {
-                    e.preventDefault();
-                    generate();
+                // Fallback to non-streaming endpoint
+                try {
+                    const res = await fetch('/api/generate/llm', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text, output_format: format })
+                    });
+                    data = await res.json();
+                    if (data.success) {
+                        currentArtifact = {
+                            downloadFile: data.filename,
+                            previewFile: data.filename,
+                            format: data.filename && data.filename.endsWith('.drawio') ? 'drawio' : 'svg',
+                            circuitData: data.circuit_data || data,
+                            qetFile: data.qet_filename || null,
+                            description: text,
+                            connectionTable: data.connection_table || null,
+                            conversationId: currentArtifact.conversationId || null
+                        };
+                        const svgRes = await fetch(`/output/${data.filename}`);
+                        document.getElementById('previewBody').innerHTML = await svgRes.text();
+                        document.getElementById('btnOpen').style.display = 'inline-block';
+                        document.getElementById('btnVision').style.display = 'inline-block';
+                        document.getElementById('btnQet').style.display = 'inline-block';
+                        document.getElementById('btnDown').style.display = 'inline-block';
+                        document.getElementById('hType').textContent = data.circuit_type || 'LLM设计电路';
+                        document.getElementById('hVoltage').textContent = '由LLM/memory推断';
+                        document.getElementById('hCurrent').textContent = '由LLM/memory推断';
+                        const comps = (data.components || []).map(c => c.label || c.id || c.type || c).join(', ') || 'LLM自动设计';
+                        document.getElementById('hComps').textContent = comps;
+                        document.getElementById('aiHint').classList.add('show');
+                        renderAnalysis(data.analysis_trace || {}, data);
+                        status.textContent = '✅ 生成成功';
+                        status.className = 'status ok';
+                        showToast('电气图生成成功！');
+                    } else {
+                        throw new Error(data.detail || '生成失败');
+                    }
+                } catch (fallbackErr) {
+                    status.textContent = '❌ ' + fallbackErr.message;
+                    status.className = 'status err';
+                    showToast(fallbackErr.message, 'e');
                 }
-            });
-        }
-        
-        // Toast提示
-        function showToast(msg, type = 'success') {
-            const toast = document.getElementById('toast');
-            toast.textContent = msg;
-            toast.className = 'toast ' + type + ' show';
-            setTimeout(() => toast.classList.remove('show'), 3000);
-        }
-        
-        // 点击弹窗外部关闭
-        document.getElementById('historyModal').addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) {
-                closeHistory();
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove('active');
             }
-        });
+        }
+
+        function downloadSVG() {
+            if (!currentArtifact.downloadFile) return;
+            const a = document.createElement('a');
+            a.href = `/output/${currentArtifact.downloadFile}`;
+            a.download = currentArtifact.downloadFile;
+            a.click();
+        }
+
+        async function downloadQET() {
+            try {
+                let qetFile = currentArtifact.qetFile;
+                if (!qetFile) {
+                    if (!currentArtifact.circuitData || !currentArtifact.circuitData.components) {
+                        showToast('缺少电路JSON，无法导出QET', 'e');
+                        return;
+                    }
+                    const res = await fetch('/api/export/qet', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            circuit_data: currentArtifact.circuitData,
+                            filename: currentArtifact.previewFile || '',
+                            title: currentArtifact.description || 'QElectroTech电气原理图'
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.detail || 'QET导出失败');
+                    qetFile = data.filename;
+                    currentArtifact.qetFile = qetFile;
+                }
+                const a = document.createElement('a');
+                a.href = `/output/${qetFile}`;
+                a.download = qetFile;
+                a.click();
+            } catch (e) {
+                showToast(e.message, 'e');
+            }
+        }
+
+        async function ensureConversation() {
+            if (currentArtifact.conversationId) return currentArtifact.conversationId;
+            const res = await fetch('/api/conversation/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: currentArtifact.description || '电气图多轮设计' })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.detail || '创建对话失败');
+            currentArtifact.conversationId = data.conversation_id;
+            return currentArtifact.conversationId;
+        }
+
+        async function chatWithAI() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) { showToast('请输入修改意见', 'e'); return; }
+            const btn = document.getElementById('btnChat');
+            const loading = document.getElementById('loading');
+            const status = document.getElementById('status');
+            const panel = document.getElementById('analysisPanel');
+
+            btn.disabled = true;
+            loading.classList.add('active');
+            appendChat('user', message);
+            input.value = '';
+            panel.innerHTML = '<h4>多轮对话</h4><ul id="streamList"></ul>';
+            panel.classList.add('show');
+
+            try {
+                const convId = await ensureConversation();
+                const res = await fetch(`/api/conversation/${convId}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message,
+                        circuit_data: currentArtifact.circuitData || {}
+                    })
+                });
+                if (!res.ok || !res.body) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.detail || '多轮对话失败');
+                }
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const events = buffer.split('\n\n');
+                    buffer = events.pop();
+                    for (const raw of events) {
+                        const line = raw.split('\n').find(item => item.startsWith('data: '));
+                        if (!line) continue;
+                        const event = JSON.parse(line.slice(6));
+                        await handleChatEvent(event, status);
+                    }
+                }
+            } catch (e) {
+                status.textContent = '多轮修改失败：' + e.message;
+                status.className = 'status err';
+                appendChat('ai', '修改失败：' + e.message);
+                showToast(e.message, 'e');
+            } finally {
+                btn.disabled = false;
+                loading.classList.remove('active');
+            }
+        }
+
+        async function handleChatEvent(event, status) {
+            const list = document.getElementById('streamList');
+            if (event.type === 'status' || event.type === 'thinking') {
+                const li = document.createElement('li');
+                li.textContent = event.message || event.content || '';
+                if (list && li.textContent) list.appendChild(li);
+                status.textContent = li.textContent;
+                status.className = 'status';
+                return;
+            }
+            if (event.type === 'error') {
+                throw new Error(event.message || '多轮对话失败');
+            }
+            if (event.type === 'complete') {
+                currentArtifact = {
+                    downloadFile: event.filename,
+                    previewFile: event.filename,
+                    format: 'svg',
+                    circuitData: event.circuit_data || {},
+                    qetFile: event.qet_filename || null,
+                    description: currentArtifact.description || document.getElementById('inputText').value.trim(),
+                    connectionTable: currentArtifact.connectionTable || null,
+                    conversationId: event.conversation_id || currentArtifact.conversationId
+                };
+                const svgRes = await fetch(`/output/${event.filename}`);
+                document.getElementById('previewBody').innerHTML = await svgRes.text();
+                document.getElementById('btnOpen').style.display = 'inline-block';
+                document.getElementById('btnVision').style.display = 'inline-block';
+                document.getElementById('btnQet').style.display = 'inline-block';
+                document.getElementById('btnDown').style.display = 'inline-block';
+                renderAnalysis(event.analysis_trace || {}, event);
+                if ((event.learned_preferences || []).length) {
+                    appendChat('ai', `已记住 ${event.learned_preferences.length} 条偏好`);
+                    loadPreferences();
+                }
+                appendChat('ai', `已生成新版：${event.filename}`);
+                status.textContent = '多轮修改完成';
+                status.className = 'status ok';
+                showToast('多轮修改完成');
+            }
+        }
+
+        function appendChat(role, text) {
+            const log = document.getElementById('chatLog');
+            const div = document.createElement('div');
+            div.className = 'chat-line ' + (role === 'user' ? 'user' : 'ai');
+            div.textContent = text;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function openInNewWindow() {
+            if (!currentArtifact.previewFile) return;
+            window.open(`/output/${currentArtifact.previewFile}`, '_blank');
+        }
+
+        async function optimizeWithVision() {
+            if (!currentArtifact.previewFile) {
+                showToast('请先生成一张电气图', 'e');
+                return;
+            }
+            const btn = document.getElementById('btnVision');
+            const status = document.getElementById('status');
+            btn.disabled = true;
+            status.textContent = '正在渲染图片并调用视觉模型审图...';
+            status.className = 'status';
+            try {
+                const res = await fetch('/api/generate/llm/optimize-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: currentArtifact.previewFile,
+                        description: currentArtifact.description || document.getElementById('inputText').value.trim(),
+                        circuit_data: currentArtifact.circuitData || {},
+                        optimize: true
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+                    throw new Error(detail || '视觉优化失败');
+                }
+
+                const artifact = data.optimized_artifact || {};
+                if (artifact.filename) {
+                    currentArtifact = {
+                        downloadFile: artifact.filename,
+                        previewFile: artifact.filename,
+                        format: 'svg',
+                        circuitData: data.optimized_circuit_data || {},
+                        qetFile: artifact.qet_filename || null,
+                        description: currentArtifact.description,
+                        connectionTable: currentArtifact.connectionTable || null,
+                        conversationId: currentArtifact.conversationId || null
+                    };
+                    const svgRes = await fetch(`/output/${artifact.filename}`);
+                    document.getElementById('previewBody').innerHTML = await svgRes.text();
+                }
+
+                renderVisionReview(data.review || {});
+                status.textContent = '视觉审图优化完成';
+                status.className = 'status ok';
+                showToast('已根据视觉模型审图优化图形');
+            } catch (e) {
+                status.textContent = '视觉优化失败：' + e.message;
+                status.className = 'status err';
+                showToast(e.message, 'e');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderVisionReview(review) {
+            const panel = document.getElementById('analysisPanel');
+            const sections = [
+                ['视觉评分', review.overall_score != null ? [String(review.overall_score) + '/100'] : []],
+                ['视觉结论', review.summary ? [review.summary] : []],
+                ['识别问题', (review.detected_issues || []).map(item => {
+                    if (typeof item === 'string') return item;
+                    return `${item.severity || ''} ${item.category || ''}: ${item.issue || ''} ${item.evidence ? '(' + item.evidence + ')' : ''}`;
+                })],
+                ['布局建议', review.layout_suggestions],
+                ['连线建议', review.wiring_suggestions],
+                ['标签建议', review.label_suggestions],
+                ['拓扑建议', review.topology_suggestions],
+                ['安全提示', review.safety_warnings]
+            ];
+            const html = sections
+                .filter(([, items]) => Array.isArray(items) ? items.length : items)
+                .map(([title, items]) => {
+                    const list = (Array.isArray(items) ? items : [items])
+                        .filter(Boolean)
+                        .map(item => `<li>${escapeHtml(String(item))}</li>`)
+                        .join('');
+                    return `<h4>${escapeHtml(title)}</h4><ul>${list}</ul>`;
+                })
+                .join('');
+            if (html) {
+                panel.innerHTML = html;
+                panel.classList.add('show');
+            }
+        }
+
+        function renderAnalysis(trace, data) {
+            const panel = document.getElementById('analysisPanel');
+            const validation = data.validation || {};
+            const sections = [
+                ['需求理解', trace.requirement_understanding],
+                ['Memory使用', trace.memory_used],
+                ['设计步骤', trace.design_steps],
+                ['拓扑理由', trace.topology_rationale],
+                ['布局理由', trace.layout_rationale],
+                ['校验摘要', trace.validation_summary],
+                ['假设条件', data.assumptions],
+                ['风险/待确认', [].concat(validation.warnings || [], validation.open_questions || [])]
+            ];
+            const html = sections
+                .filter(([, items]) => Array.isArray(items) ? items.length : items)
+                .map(([title, items]) => {
+                    const list = (Array.isArray(items) ? items : [items])
+                        .filter(Boolean)
+                        .map(item => `<li>${escapeHtml(String(item))}</li>`)
+                        .join('');
+                    return `<h4>${escapeHtml(title)}</h4><ul>${list}</ul>`;
+                })
+                .join('');
+            if (html) {
+                panel.innerHTML = html;
+                panel.classList.add('show');
+            }
+        }
+
+        function renderConnectionTable(data, append) {
+            const panel = document.getElementById('analysisPanel');
+            const comps = data.component_list || [];
+            const rows = data.connection_table || [];
+            const memory = data.selected_memory || [];
+            const link = data.excel_url || data.download_url || (data.filename ? `/output/${data.filename}` : '');
+            const compRows = comps.slice(0, 12).map(item => `
+                <tr>
+                    <td>${escapeHtml(String(item.id || ''))}</td>
+                    <td>${escapeHtml(String(item.name || ''))}</td>
+                    <td>${escapeHtml(String(item.model || ''))}</td>
+                    <td>${escapeHtml(String(item.category || ''))}</td>
+                </tr>`).join('');
+            const connRows = rows.slice(0, 30).map(item => `
+                <tr>
+                    <td>${escapeHtml(String(item.index || ''))}</td>
+                    <td>${escapeHtml(String(item.from || ''))}.${escapeHtml(String(item.from_pin || ''))}</td>
+                    <td>${escapeHtml(String(item.to || ''))}.${escapeHtml(String(item.to_pin || ''))}</td>
+                    <td>${escapeHtml(String(item.wire_type || ''))}</td>
+                    <td>${escapeHtml(String(item.label || ''))}</td>
+                    <td>${escapeHtml(String(item.description || ''))}</td>
+                </tr>`).join('');
+            const html = `
+                <h4>接口表</h4>
+                <ul>
+                    <li>Excel：${link ? `<a href="${link}" download>${escapeHtml(data.filename || '下载接口表')}</a>` : '未生成文件'}</li>
+                    <li>元器件 ${comps.length} 个，连接 ${rows.length} 条</li>
+                    <li>选中memory：${escapeHtml(memory.map(item => item.path || item).join(', ') || '无')}</li>
+                </ul>
+                <h4>元器件清单预览</h4>
+                <div class="table-scroll"><table class="mini-table">
+                    <thead><tr><th>位号</th><th>名称</th><th>型号</th><th>类型</th></tr></thead>
+                    <tbody>${compRows}</tbody>
+                </table></div>
+                <h4>连接关系表预览</h4>
+                <div class="table-scroll"><table class="mini-table">
+                    <thead><tr><th>#</th><th>源</th><th>目标</th><th>线型</th><th>信号</th><th>说明</th></tr></thead>
+                    <tbody>${connRows}</tbody>
+                </table></div>
+            `;
+            panel.innerHTML = append && panel.innerHTML ? panel.innerHTML + html : html;
+            panel.classList.add('show');
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[ch]);
+        }
+
+        function escapeAttr(text) {
+            return escapeHtml(String(text)).replace(/`/g, '&#96;');
+        }
+
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast' + (type ? ' ' + type : '');
+            setTimeout(() => t.classList.add('show'), 10);
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        document.getElementById('inputText').addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') generate(); });
+        loadPreferences();
     </script>
 </body>
 </html>
